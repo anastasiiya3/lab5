@@ -1,0 +1,479 @@
+package ua.chnu.edu.kkn.patterns;
+
+import java.awt.*;
+import java.util.*;
+import java.util.List;
+import java.util.function.*;
+
+/**
+ * Лабораторна робота №5 - Патерни проектування у функціональному стилі
+ * 
+ * Завдання:
+ * 1. Стратегія (Strategy)
+ * 2. Фабричний метод (Factory Method)
+ * 3. Декоратор (Decorator)
+ * 4. Навколишнє виконання (Execute Around)
+ */
+public class PatternsLab {
+
+    public static void main(String[] args) {
+        System.out.println("=".repeat(60));
+        System.out.println("ЛАБОРАТОРНА РОБОТА №5 - ПАТЕРНИ ПРОЕКТУВАННЯ");
+        System.out.println("=".repeat(60));
+        
+        // 1. Демонстрація патерну Стратегія
+        System.out.println("\n" + "─".repeat(50));
+        System.out.println("1. ПАТЕРН СТРАТЕГІЯ (Strategy)");
+        System.out.println("─".repeat(50));
+        demonstrateStrategy();
+        
+        // 2. Демонстрація патерну Фабричний метод
+        System.out.println("\n" + "─".repeat(50));
+        System.out.println("2. ПАТЕРН ФАБРИЧНИЙ МЕТОД (Factory Method)");
+        System.out.println("─".repeat(50));
+        demonstrateFactory();
+        
+        // 3. Демонстрація патерну Декоратор
+        System.out.println("\n" + "─".repeat(50));
+        System.out.println("3. ПАТЕРН ДЕКОРАТОР (Decorator)");
+        System.out.println("─".repeat(50));
+        demonstrateDecorator();
+        
+        // 4. Демонстрація патерну Execute Around
+        System.out.println("\n" + "─".repeat(50));
+        System.out.println("4. ПАТЕРН НАВКОЛИШНЄ ВИКОНАННЯ (Execute Around)");
+        System.out.println("─".repeat(50));
+        demonstrateExecuteAround();
+    }
+    
+    // ==================== 1. СТРАТЕГІЯ (Strategy) ====================
+    // Використовуємо функціональні інтерфейси Predicate, Comparator, Function
+    
+    public static void demonstrateStrategy() {
+        List<Integer> numbers = Arrays.asList(5, 2, 8, 1, 9, 3, 7, 4, 6);
+        List<String> strings = Arrays.asList("banana", "apple", "cherry", "date");
+        
+        // Стратегія фільтрації (Predicate)
+        System.out.println("  📌 Стратегія фільтрації:");
+        System.out.println("     Вхідний список: " + numbers);
+        System.out.println("     Парні числа: " + filter(numbers, n -> n % 2 == 0));
+        System.out.println("     Числа > 5: " + filter(numbers, n -> n > 5));
+        System.out.println("     Прості числа: " + filter(numbers, PatternsLab::isPrime));
+        
+        // Стратегія сортування (Comparator)
+        System.out.println("\n  📌 Стратегія сортування:");
+        System.out.println("     За зростанням: " + sort(numbers, Integer::compareTo));
+        System.out.println("     За спаданням: " + sort(numbers, (a, b) -> b - a));
+        System.out.println("     Рядки за довжиною: " + sort(strings, Comparator.comparingInt(String::length)));
+        
+        // Стратегія валідації (Predicate)
+        System.out.println("\n  📌 Стратегія валідації:");
+        System.out.println("     Чи 10 > 0? " + validate(10, n -> n > 0));
+        System.out.println("     Чи 7 парне? " + validate(7, n -> n % 2 == 0));
+        System.out.println("     Чи 'hello' не пусте? " + validate("hello", s -> !s.isEmpty()));
+    }
+    
+    // Універсальна стратегія фільтрації
+    public static <T> List<T> filter(List<T> list, Predicate<T> strategy) {
+        return list.stream().filter(strategy).toList();
+    }
+    
+    // Універсальна стратегія сортування
+    public static <T> List<T> sort(List<T> list, Comparator<T> strategy) {
+        return list.stream().sorted(strategy).toList();
+    }
+    
+    // Універсальна стратегія валідації
+    public static <T> boolean validate(T value, Predicate<T> strategy) {
+        return strategy.test(value);
+    }
+    
+    private static boolean isPrime(int n) {
+        if (n < 2) return false;
+        for (int i = 2; i <= Math.sqrt(n); i++) {
+            if (n % i == 0) return false;
+        }
+        return true;
+    }
+    
+    // ==================== 2. ФАБРИЧНИЙ МЕТОД (Factory Method) ====================
+    // Використовуємо Supplier та Function як фабрики
+    
+    public static void demonstrateFactory() {
+        // Спосіб 1: Проста фабрика через Supplier
+        System.out.println("  📌 Проста фабрика (Supplier):");
+        Dog dog = create(Dog::new);
+        Cat cat = create(Cat::new);
+        Bird bird = create(Bird::new);
+        
+        System.out.println("     " + dog.speak());
+        System.out.println("     " + cat.speak());
+        System.out.println("     " + bird.speak());
+        
+        // Спосіб 2: Фабрика з параметрами
+        System.out.println("\n  📌 Фабрика з параметрами (Function):");
+        Bird parrot = create(Bird::new, "Папуга");
+        Bird eagle = create(Bird::new, "Орел");
+        System.out.println("     " + parrot.speak());
+        System.out.println("     " + eagle.speak());
+        
+        // Спосіб 3: Фабрика за типом (Map фабрик)
+        System.out.println("\n  📌 Фабрика за типом:");
+        System.out.println("     " + createAnimal("dog").speak());
+        System.out.println("     " + createAnimal("cat").speak());
+        System.out.println("     " + createAnimal("bird").speak());
+        
+        // Спосіб 4: Фабрика для створення списків
+        System.out.println("\n  📌 Фабрика списків:");
+        List<Dog> dogs = createList(Dog::new, 3);
+        System.out.println("     Створено " + dogs.size() + " собак");
+        
+        // Спосіб 5: Фабрика з кешуванням (Supplier memoization)
+        System.out.println("\n  📌 Фабрика з кешуванням:");
+        Supplier<ExpensiveObject> cachedFactory = memoize(ExpensiveObject::new);
+        System.out.println("     Перший виклик: " + cachedFactory.get());
+        System.out.println("     Другий виклик (з кешу): " + cachedFactory.get());
+    }
+    
+    // Проста фабрика
+    public static <T> T create(Supplier<T> factory) {
+        return factory.get();
+    }
+    
+    // Фабрика з параметрами
+    public static <T, P> T create(Function<P, T> factory, P param) {
+        return factory.apply(param);
+    }
+    
+    // Фабрика за типом (з використанням Map)
+    public static Animal createAnimal(String type) {
+        Map<String, Supplier<Animal>> animalFactory = new HashMap<>();
+        animalFactory.put("dog", Dog::new);
+        animalFactory.put("cat", Cat::new);
+        animalFactory.put("bird", Bird::new);
+        
+        Supplier<Animal> factory = animalFactory.get(type.toLowerCase());
+        if (factory == null) {
+            throw new IllegalArgumentException("Невідомий тип тварини: " + type);
+        }
+        return factory.get();
+    }
+    
+    // Фабрика для створення списку об'єктів
+    public static <T> List<T> createList(Supplier<T> factory, int count) {
+        List<T> list = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            list.add(factory.get());
+        }
+        return list;
+    }
+    
+    // Фабрика з кешуванням (мемоїзація)
+    public static <T> Supplier<T> memoize(Supplier<T> factory) {
+        return new Supplier<T>() {
+            private T cachedValue;
+            private boolean initialized = false;
+            
+            @Override
+            public synchronized T get() {
+                if (!initialized) {
+                    cachedValue = factory.get();
+                    initialized = true;
+                }
+                return cachedValue;
+            }
+        };
+    }
+    
+    // Інтерфейс та класи для демонстрації фабрик
+    interface Animal {
+        String speak();
+    }
+    
+    static class Dog implements Animal {
+        @Override 
+        public String speak() { 
+            return "Собака: Гав-гав! 🐕"; 
+        }
+    }
+    
+    static class Cat implements Animal {
+        @Override 
+        public String speak() { 
+            return "Кіт: Мяу-мяу! 🐈"; 
+        }
+    }
+    
+    static class Bird implements Animal {
+        private String name;
+        
+        public Bird() {
+            this("Птах");
+        }
+        
+        public Bird(String name) {
+            this.name = name;
+        }
+        
+        @Override 
+        public String speak() { 
+            return name + ": Чик-чирик! 🐦"; 
+        }
+    }
+    
+    static class ExpensiveObject {
+        private static int counter = 0;
+        private final int id;
+        
+        public ExpensiveObject() {
+            this.id = ++counter;
+            // Симуляція важкого створення об'єкта
+            try { Thread.sleep(100); } catch (InterruptedException e) {}
+        }
+        
+        @Override
+        public String toString() {
+            return "ExpensiveObject{id=" + id + "}";
+        }
+    }
+    
+    // ==================== 3. ДЕКОРАТОР (Decorator) ====================
+    // Використовуємо композицію функцій (andThen/compose)
+    
+    public static void demonstrateDecorator() {
+        Color original = new Color(125, 125, 125);
+        
+        System.out.println("  📌 Оригінальний колір: " + colorToString(original));
+        
+        // Одиночні декоратори
+        System.out.println("\n  📌 Одиночні декоратори:");
+        Color brighter = processColor(original, Color::brighter);
+        System.out.println("     brighter: " + colorToString(brighter));
+        
+        Color darker = processColor(original, Color::darker);
+        System.out.println("     darker: " + colorToString(darker));
+        
+        // Композиція декораторів (послідовне застосування)
+        System.out.println("\n  📌 Композиція декораторів:");
+        Color both = processColor(original, Color::darker, Color::brighter);
+        System.out.println("     darker → brighter: " + colorToString(both));
+        
+        Color multiple = processColor(original, 
+            Color::brighter, 
+            Color::brighter, 
+            Color::darker
+        );
+        System.out.println("     brighter → brighter → darker: " + colorToString(multiple));
+        
+        // Кастомні декоратори
+        System.out.println("\n  📌 Кастомні декоратори:");
+        Color redOnly = processColor(original, c -> new Color(c.getRed(), 0, 0));
+        System.out.println("     тільки червоний: " + colorToString(redOnly));
+        
+        Color brightRed = processColor(original, 
+            c -> new Color(c.getRed(), 0, 0),
+            Color::brighter
+        );
+        System.out.println("     червоний → brighter: " + colorToString(brightRed));
+        
+        // Декоратор для рядків
+        System.out.println("\n  📌 Декоратор для рядків:");
+        Function<String, String> addExclamation = s -> s + "!";
+        Function<String, String> addQuestion = s -> s + "?";
+        Function<String, String> toUpperCase = String::toUpperCase;
+        
+        String result = processString("Hello", toUpperCase, addExclamation);
+        System.out.println("     toUpperCase + '!': " + result);
+        
+        result = processString("Hello", toUpperCase, addExclamation, addQuestion);
+        System.out.println("     toUpperCase + '!' + '?': " + result);
+        
+        // Демонстрація з Camera (як у вашому прикладі)
+        System.out.println("\n  📌 Демонстрація з Camera:");
+        print(new Camera());
+        print(new Camera(Color::brighter));
+        print(new Camera(Color::darker));
+        print(new Camera(Color::darker, Color::brighter));
+    }
+    
+    // Універсальний декоратор для Color
+    @SafeVarargs
+    public static Color processColor(Color color, Function<Color, Color>... filters) {
+        Function<Color, Color> pipeline = Function.identity();
+        for (Function<Color, Color> filter : filters) {
+            pipeline = pipeline.andThen(filter);
+        }
+        return pipeline.apply(color);
+    }
+    
+    // Універсальний декоратор для String
+    @SafeVarargs
+    public static String processString(String input, Function<String, String>... decorators) {
+        Function<String, String> pipeline = Function.identity();
+        for (Function<String, String> decorator : decorators) {
+            pipeline = pipeline.andThen(decorator);
+        }
+        return pipeline.apply(input);
+    }
+    
+    // Допоміжний метод для виведення кольору
+    private static String colorToString(Color c) {
+        return String.format("rgb(%d,%d,%d)", c.getRed(), c.getGreen(), c.getBlue());
+    }
+    
+    // Клас Camera з прикладу
+    static class Camera {
+        private List<Function<Color, Color>> filters = new ArrayList<>();
+        
+        public Camera() {}
+        
+        @SafeVarargs
+        public Camera(Function<Color, Color>... filters) {
+            this.filters = Arrays.asList(filters);
+        }
+        
+        public Color snap(Color color) {
+            Function<Color, Color> pipeline = Function.identity();
+            for (Function<Color, Color> filter : filters) {
+                pipeline = pipeline.andThen(filter);
+            }
+            return pipeline.apply(color);
+        }
+    }
+    
+    private static void print(Camera camera) {
+        Color result = camera.snap(new Color(125, 125, 125));
+        System.out.println("     " + colorToString(result));
+    }
+    
+    // ==================== 4. EXECUTE AROUND ====================
+    // Патерн для виконання дій до/після основної операції
+    
+    public static void demonstrateExecuteAround() {
+        // 1. Вимірювання часу виконання
+        System.out.println("  📌 Вимірювання часу виконання:");
+        int sum = measureTime("Сума чисел від 0 до 999999", () -> {
+            int s = 0;
+            for (int i = 0; i < 1_000_000; i++) s += i;
+            return s;
+        });
+        System.out.println("     Результат: " + sum);
+        
+        // 2. Логування викликів методів
+        System.out.println("\n  📌 Логування викликів:");
+        int square = logCall("square", 5, (Integer x) -> x * x);
+        System.out.println("     square(5) = " + square);
+        
+        String upper = logCall("toUpperCase", "hello", String::toUpperCase);
+        System.out.println("     toUpperCase('hello') = " + upper);
+        
+        // 3. Транзакційне виконання (з відкатом при помилці)
+        System.out.println("\n  📌 Транзакційне виконання:");
+        List<String> list = new ArrayList<>(Arrays.asList("A", "B", "C"));
+        System.out.println("     Початковий список: " + list);
+        
+        // Успішна транзакція
+        int size = withTransaction(list, data -> {
+            data.add("D");
+            data.add("E");
+            System.out.println("     Успішна операція, список: " + data);
+            return data.size();
+        });
+        System.out.println("     Розмір після успішної транзакції: " + size);
+        
+        // Транзакція з помилкою
+        List<String> list2 = new ArrayList<>(Arrays.asList("X", "Y", "Z"));
+        System.out.println("\n     Початковий список (тест помилки): " + list2);
+        try {
+            withTransaction(list2, data -> {
+                data.add("W");
+                if (true) throw new RuntimeException("Симульована помилка!");
+                return data.size();
+            });
+        } catch (RuntimeException e) {
+            System.out.println("     Помилка: " + e.getMessage());
+            System.out.println("     Список після відкату: " + list2);
+        }
+        
+        // 4. Робота з ресурсом (автоматичне звільнення)
+        System.out.println("\n  📌 Робота з ресурсом:");
+        List<Integer> numbers = new ArrayList<>(Arrays.asList(10, 20, 30, 40, 50));
+        System.out.println("     Початковий список: " + numbers);
+        
+        Integer total = withResource(numbers, List::clear, nums -> 
+            nums.stream().mapToInt(Integer::intValue).sum()
+        );
+        System.out.println("     Сума чисел: " + total);
+        System.out.println("     Список після очищення: " + numbers);
+        
+        // 5. Retry-операція (повтор при помилці)
+        System.out.println("\n  📌 Retry-операція:");
+        Random random = new Random();
+        int success = withRetry(3, () -> {
+            int value = random.nextInt(10);
+            if (value < 7) {
+                throw new RuntimeException("Помилка (value=" + value + ")");
+            }
+            return value;
+        });
+        System.out.println("     Успішний результат: " + success);
+    }
+    
+    // Execute Around: вимірювання часу
+    public static <T> T measureTime(String operationName, Supplier<T> operation) {
+        long start = System.nanoTime();
+        try {
+            return operation.get();
+        } finally {
+            long end = System.nanoTime();
+            double timeMs = (end - start) / 1_000_000.0;
+            System.out.printf("     ⏱️ %s: %.3f ms%n", operationName, timeMs);
+        }
+    }
+    
+    // Execute Around: логування викликів
+    public static <T, R> R logCall(String methodName, T input, Function<T, R> method) {
+        System.out.println("     📝 Вхід: " + methodName + "(" + input + ")");
+        long start = System.nanoTime();
+        R result = method.apply(input);
+        long end = System.nanoTime();
+        System.out.printf("     📤 Вихід: %s (%.3f ms)%n", result, (end - start) / 1_000_000.0);
+        return result;
+    }
+    
+    // Execute Around: транзакційне виконання
+    public static <T> T withTransaction(List<String> data, Function<List<String>, T> operation) {
+        List<String> backup = new ArrayList<>(data);
+        try {
+            return operation.apply(data);
+        } catch (Exception e) {
+            data.clear();
+            data.addAll(backup);
+            throw new RuntimeException("Транзакцію відмінено, виконано відкат", e);
+        }
+    }
+    
+    // Execute Around: робота з ресурсом
+    public static <T, R> R withResource(T resource, Consumer<T> closer, Function<T, R> processor) {
+        try {
+            return processor.apply(resource);
+        } finally {
+            closer.accept(resource);
+        }
+    }
+    
+    // Execute Around: повтор при помилці (retry)
+    public static <T> T withRetry(int maxAttempts, Supplier<T> operation) {
+        Exception lastException = null;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                System.out.println("     Спроба " + attempt + "/" + maxAttempts);
+                return operation.get();
+            } catch (Exception e) {
+                lastException = e;
+                System.out.println("     ❌ Помилка: " + e.getMessage());
+            }
+        }
+        throw new RuntimeException("Всі " + maxAttempts + " спроби невдалі", lastException);
+    }
+}
